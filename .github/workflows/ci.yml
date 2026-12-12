@@ -1,0 +1,30 @@
+name: ci
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  floor:
+    uses: aidless/.github/.github/workflows/python-floor.yml@main
+  json:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Parse all JSON files (offline)
+        run: |
+          python3 - <<'PYEOF'
+          import json, pathlib, sys
+          bad = []
+          for p in pathlib.Path(".").rglob("*.json"):
+              if ".git" in p.parts: continue
+              try: json.loads(p.read_text(encoding="utf-8-sig"))
+              except Exception as e: bad.append(f"{p}: {e}")
+          print("json parse OK" if not bad else "
+".join(bad))
+          sys.exit(1 if bad else 0)
+          PYEOF
